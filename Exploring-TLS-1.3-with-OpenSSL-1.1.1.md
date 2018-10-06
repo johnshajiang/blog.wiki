@@ -49,14 +49,17 @@ Before a client connects to a server via TLS, generally at least a certificate s
 
 ```
 # Generate self-signed CA
-openssl req -x509 -newkey rsa-pss -pkeyopt rsa_keygen_bits:2048 -subj "/CN=ca" -sha256 -nodes -keyout ca.key -out ca.cer
+openssl req -x509 -newkey rsa-pss -pkeyopt rsa_keygen_bits:2048 \
+  -subj "/CN=ca" -sha256 -nodes -keyout ca.key -out ca.cer
 
 # Generate server end entity certificate
-openssl req -newkey rsa-pss -pkeyopt rsa_keygen_bits:2048 -nodes -subj "/CN=server" -sha256 -keyout server.key -out server.csr
+openssl req -newkey rsa-pss -pkeyopt rsa_keygen_bits:2048 \
+  -subj "/CN=server" -sha256 -nodes -keyout server.key -out server.csr
+
 openssl x509 -req -CAcreateserial -in server.csr -sha256 -CA ca.cer -CAkey ca.key -out server.cer
 ```
 
-### Full Handshake
+### 1-RTT Full Handshake
 Starting OpenSSL server, namely s_server, is quite simple. Generally, it just needs the certificate, the associated private key and an available port. But this case uses two more options:
 - `-groups`, which specifies the supported named groups. Here is `X25519` only.
 - `-early_data`, which indicates the server supports 0-RTT and can accept early data from client.
@@ -73,7 +76,8 @@ Note that, option `-ciphersuites` is used for TLS 1.3 only, and the cipher suite
 For old TLS versions, option `-ciphers` and short cipher suite names, say `ECDHE-RSA-CHACHA20-POLY1305`, are applied.
 
 ```
-openssl s_client -trace -CAfile ca.cer -tls1_3 -ciphersuites TLS_CHACHA20_POLY1305_SHA256:TLS_AES_256_GCM_SHA384 -sess_out sess -connect localhost:9443
+openssl s_client -trace -CAfile ca.cer -tls1_3 -ciphersuites TLS_CHACHA20_POLY1305_SHA256:TLS_AES_256_GCM_SHA384 \
+  -sess_out sess -connect localhost:9443
 ```
 
 Undoubtedly, this is a full handshake. The first message, exactly `ClientHello`, carries an extension `key_share` that selects the preferable named group and attaches the associated key information.
@@ -88,7 +92,7 @@ ClientHello, Length=222
       key_exchange:  (len=32): 88AFF5ADFDC8BA305C358FC92AA7AD7808435D718FB3985D6F4A8FB2CB72F400
 ```
 
-TLS 1.3 makes a great improvement at this step. Unlike the flows in old protocols, server doesn't wait for client key share (see `ClientKeyExchange`) in the second round trip any more, so the full handshake could be finished in only one round trip.
+TLS 1.3 makes a great improvement at this step. Unlike the flows in old protocols, server doesn't wait for client key share in the second round trip any more, so the full handshake could be finished in only one round trip.
 
 The below is a brief summary after handshaking finishes.
 
@@ -127,7 +131,8 @@ NewSessionTicket, Length=61
 The above `NewSessionTicket` is sent by server in the connection in section "Full Handshake". Client saved it to a local file, exactly `sess`. This file will be used for resuming the previous session in a subsequent connection. Option `-sess_in` specifies this local session file.
 
 ```
-openssl s_client -trace -CAfile ca.cer -tls1_3 -ciphersuites TLS_CHACHA20_POLY1305_SHA256:TLS_AES_256_GCM_SHA384 -sess_in sess -sess_out sess -connect localhost:9443
+openssl s_client -trace -CAfile ca.cer -tls1_3 -ciphersuites TLS_CHACHA20_POLY1305_SHA256:TLS_AES_256_GCM_SHA384 \
+  -sess_in sess -sess_out sess -connect localhost:9443
 ```
 
 In this connection, `ClientHello` message contains extension `pre_shared_key` (here is `psk`).
@@ -160,10 +165,10 @@ Verify return code: 0 (ok)
 
 Only one item, namely `Reused`, is different from the counterpart (`New`) in the connection in section "Full Handshake". That means the session is resumed.
 
-This connection still has option `-sess_out`, then the local file `sess` is overridden by the current session. The updated `sess` will be used by next case "0-RTT".
+Note that s_server sends two pieces of `NewSessionTicket`. This is allowed by the protocol. But the local session file only saves the last ticket.
 
 ### 0-RTT
-0-RTT looks like an variant of resumption. Client also requests to resumes a previous session, but furthermore it can immediately send application data (early data) before server response.
+0-RTT looks like an variant of resumption. Client also requests to resume a previous session, but furthermore it can immediately send application data (early data) before server response.
 
 OpenSSL client can send early data via option `-early_data`. Actually, this option specifies a local file and sends the content as early data.
 
@@ -172,10 +177,11 @@ OpenSSL client can send early data via option `-early_data`. Actually, this opti
 echo "EARLY_DATA" > data
 
 # Reconnect the server and send early data
-openssl s_client -trace -CAfile ca.cer -tls1_3 -ciphersuites TLS_CHACHA20_POLY1305_SHA256:TLS_AES_256_GCM_SHA384 -sess_in sess -sess_out sess -early_data data -connect localhost:9443
+openssl s_client -trace -CAfile ca.cer -tls1_3 -ciphersuites TLS_CHACHA20_POLY1305_SHA256:TLS_AES_256_GCM_SHA384 \
+  -sess_in sess -early_data data -connect localhost:9443
 ```
 
-This `ClientHello` contains not only `pre_shared_key`, but also `early_data` extension. After sending `ClientHello`, client immediately send application data, which is encrypted by the key derived from PSK.
+This `ClientHello` contains not only `pre_shared_key`, but also `early_data` extension. After sending `ClientHello`, client immediately sends application data, which is encrypted by the key derived from PSK.
 
 ```
 Sent Record
@@ -220,10 +226,11 @@ In theory, client can send an empty `key_share`. If that, server will select the
 Furthermore, if the named group selected by client is not supported by server, message `HelloRequestRetry` also has to be sent from server, and then ask for additional round trip. This case is demonstrated by the below command,
 
 ```
-openssl s_client -trace -CAfile ca.cer -tls1_3 -ciphersuites TLS_CHACHA20_POLY1305_SHA256:TLS_AES_256_GCM_SHA384 -groups P-256:X25519 -connect localhost:9443
+openssl s_client -trace -CAfile ca.cer -tls1_3 -ciphersuites TLS_CHACHA20_POLY1305_SHA256:TLS_AES_256_GCM_SHA384 \
+  -groups P-256:X25519 -connect localhost:9443
 ```
 
-The client limits the supported groups to `P-256` and `X2559`, but `P-256` is the first favourite. The `key_share` extension in message `ClientHello` must selects `P-256`.
+The client limits the supported groups to `P-256` and `X25519`, but `P-256` is the first favourite. The `key_share` extension in message `ClientHello` must select `P-256`.
 
 ```
 ClientHello, Length=249
@@ -246,7 +253,7 @@ ServerHello, Length=84
       NamedGroup: ecdh_x25519 (29)
 ```
 
-Then the client send `key_share` in another `ClientHello` message and select `X25519` with `key_exchange` value.
+Then the client sends `key_share` in another `ClientHello` message and selects `X25519` with `key_exchange` value.
 
 ```
 ClientHello, Length=216
