@@ -5,7 +5,7 @@ The well-known features would be:
 - 1-RTT full handshake
 - Resumption with PSK
 - 0-RTT
-- Hello request retry
+- Hello retry request
 - Post-handshake client authentication
 - Key and IV update
 
@@ -22,7 +22,7 @@ Supported features:
 - 1-RTT full handshake
 - Resumption with PSK
 - 0-RTT
-- Hello request retry
+- Hello retry request
 - Post-handshake client authentication
 - Key and IV update
 
