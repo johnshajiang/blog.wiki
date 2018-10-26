@@ -220,10 +220,10 @@ Early data was accepted
 Verify return code: 0 (ok)
 ```
 
-## Hello Request Retry
-In theory, client can send an empty `key_share`. If that, server will select the named group by itself. But server doesn't get client key share yet, then it has to ask client to send key share again via the responded `HelloRequestRetry` message (in fact, it's also `ServerHello` message). Obviously one more round trip has to be costed.
+## Hello Retry Request
+In theory, client can send an empty `key_share`. If that, server will select the named group by itself. But server doesn't get client key share yet, then it has to ask client to send key share again via the responded `HelloRetryRequest` message (in fact, it's also `ServerHello` message). Obviously one more round trip has to be costed.
 
-Furthermore, if the named group selected by client is not supported by server, message `HelloRequestRetry` also has to be sent from server, and then ask for additional round trip. This case is demonstrated by the below command,
+Furthermore, if the named group selected by client is not supported by server, message `HelloRetryRequest` also has to be sent from server, and then ask for additional round trip. This case is demonstrated by the below command,
 
 ```
 openssl s_client -trace -CAfile ca.cer -tls1_3 -ciphersuites TLS_CHACHA20_POLY1305_SHA256:TLS_AES_256_GCM_SHA384 \
@@ -242,7 +242,7 @@ ClientHello, Length=249
       key_exchange:  (len=65): 047D66A4B624DE285B02D7736093824CBBABFCF65444951165A0E909B4C0F33DF85C0A2253ACC37DDB3220F80878657FFA5A1EFDF0AA8C758DEFA6222FAD21492
 ```
 
-Because server doesn't support this group, but support `X25519` only, so the `key_share` in `ServerHello` message (aka `HelloRequestRetry` here) just selects `X25519`, but without `key_exchange` value.
+Because server doesn't support this group, but support `X25519` only, so the `key_share` in `ServerHello` message (aka `HelloRetryRequest` here) just selects `X25519`, but without `key_exchange` value.
 
 ```
 ServerHello, Length=84
