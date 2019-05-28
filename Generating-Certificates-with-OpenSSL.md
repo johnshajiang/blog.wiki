@@ -3,7 +3,7 @@ It focus on three different certificate types, exactly the classic RSA and ECDSA
 It generates a CA and an end entity (EE) certificate for each type.
 The content is straightforward and concise: Commands with comments.
 
-Please note that the commands on different certificate types are quit similar.
+Please note that the commands on different certificate types are quite similar.
 Especially, the private key generation on different algorithms just uses tool `genpkey`, though some algorithms (e.g. `RSA`) have their own tool (e.g. `genrsa`).
 This is deliberate. In further development, these commands could be abstracted as a single common certificate generation facility.
 
