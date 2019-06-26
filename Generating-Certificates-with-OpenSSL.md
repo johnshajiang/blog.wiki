@@ -14,7 +14,7 @@ This is deliberate. In further development, these commands could be abstracted a
 openssl genpkey -algorithm rsa -pkeyopt rsa_keygen_bits:2048 -pkeyopt rsa_keygen_pubexp:65537 -out CA.priKey
 
 # Generate self-signed RSA CA
-openssl req -x509 -new -key CA.priKey -subj "/CN=CA" -sha256 -out CA.cer
+openssl req -x509 -new -days 3650 -key CA.priKey -subj "/CN=CA" -sha256 -out CA.cer
 
 # Generate RSA private key for EE
 openssl genpkey -algorithm rsa -pkeyopt rsa_keygen_bits:2048 -pkeyopt rsa_keygen_pubexp:65537 -out EE.priKey
@@ -23,7 +23,7 @@ openssl genpkey -algorithm rsa -pkeyopt rsa_keygen_bits:2048 -pkeyopt rsa_keygen
 openssl req -new -key EE.priKey -subj "/CN=EE" -sha256 -out EE.csr
 
 # Generate RSA EE based on the above CSR, and sign it with the above RSA CA
-openssl x509 -req -CAcreateserial -in EE.csr -sha256 -CA CA.cer -CAkey CA.priKey -out EE.cer
+openssl x509 -req -CAcreateserial -days 3650 -in EE.csr -sha256 -CA CA.cer -CAkey CA.priKey -out EE.cer
 ```
 
 ### ECDSA certificates
@@ -36,7 +36,7 @@ The main difference is the private key generation.
 openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out CA.priKey
 
 # Generate self-signed ECDSA CA
-openssl req -x509 -new -key CA.priKey -subj "/CN=CA" -sha256 -out CA.cer
+openssl req -x509 -new -days 3650 -key CA.priKey -subj "/CN=CA" -sha256 -out CA.cer
 
 # Generate EC private key for EE
 openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out EE.priKey
@@ -45,7 +45,7 @@ openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param
 openssl req -new -key EE.priKey -subj "/CN=EE" -sha256 -out EE.csr
 
 # Generate ECDSA EE based on the above CSR, and sign it with the above ECDSA CA
-openssl x509 -req -CAcreateserial -in EE.csr -sha256 -CA CA.cer -CAkey CA.priKey -out EE.cer
+openssl x509 -req -CAcreateserial -days 3650 -in EE.csr -sha256 -CA CA.cer -CAkey CA.priKey -out EE.cer
 ```
 
 ### RSASSA-PSS certificates
@@ -58,7 +58,7 @@ The only difference is the public key algorithm, of course rsa-pss here.
 openssl genpkey -algorithm rsa-pss -pkeyopt rsa_keygen_bits:2048 -pkeyopt rsa_keygen_pubexp:65537 -out CA.priKey
 
 # Generate self-signed RSASSA-PSS CA
-openssl req -x509 -new -key CA.priKey -subj "/CN=CA" -sha256 -out CA.cer
+openssl req -x509 -new -days 3650 -key CA.priKey -subj "/CN=CA" -sha256 -out CA.cer
 
 # Generate RSASSA-PSS private key for EE
 openssl genpkey -algorithm rsa-pss -pkeyopt rsa_keygen_bits:2048 -pkeyopt rsa_keygen_pubexp:65537 -out EE.priKey
@@ -67,5 +67,5 @@ openssl genpkey -algorithm rsa-pss -pkeyopt rsa_keygen_bits:2048 -pkeyopt rsa_ke
 openssl req -new -key EE.priKey -subj "/CN=EE" -sha256 -out EE.csr
 
 # Generate RSASSA-PSS EE based on the above CSR, and sign it with the above RSASSA-PSS CA
-openssl x509 -req -CAcreateserial -in EE.csr -sha256 -CA CA.cer -CAkey CA.priKey -out EE.cer
+openssl x509 -req -CAcreateserial -days 3650 -in EE.csr -sha256 -CA CA.cer -CAkey CA.priKey -out EE.cer
 ```
