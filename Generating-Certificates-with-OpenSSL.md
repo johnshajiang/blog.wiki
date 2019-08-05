@@ -69,3 +69,26 @@ openssl req -new -key EE.priKey -subj "/CN=EE" -sha256 -out EE.csr
 # Generate RSASSA-PSS EE based on the above CSR, and sign it with the above RSASSA-PSS CA
 openssl x509 -req -CAcreateserial -days 3650 -in EE.csr -sha256 -CA CA.cer -CAkey CA.priKey -out EE.cer
 ```
+
+### DSA certificates
+These commands and options are quite similar to those in section `RSA certificates`.
+The main difference is that it needs to generate key parameters before generating key.
+
+```
+# Generate DSA private key for CA
+openssl genpkey -genparam -algorithm dsa -pkeyopt dsa_paramgen_bits:2048 -pkeyopt dsa_paramgen_q_bits:256 -out CA.param
+openssl genpkey -paramfile CA.param -out CA.priKey
+
+# Generate self-signed DSA CA
+openssl req -x509 -new -days 7300 -key CA.priKey -subj "/CN=CA" -sha256 -out CA.cer
+
+# Generate DSA private key for EE
+openssl genpkey -genparam -algorithm dsa -pkeyopt dsa_paramgen_bits:2048 -pkeyopt dsa_paramgen_q_bits:256 -out EE.param
+openssl genpkey -paramfile EE.param -out EE.priKey
+
+# Generate certificate signing request for DSA EE
+openssl req -new -key EE.priKey -subj "/CN=EE" -sha256 -out EE.csr
+
+# Generate DSA EE based on the above CSR, and sign it with the above DSA CA
+openssl x509 -req -CAcreateserial -days 3650 -in EE.csr -sha256 -CA CA.cer -CAkey CA.priKey -out EE.cer
+```
