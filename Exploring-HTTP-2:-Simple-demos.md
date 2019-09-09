@@ -1,9 +1,9 @@
-The articles in this series have touched the main principles of HTTP/2 protocols. This installment just introduces how to experiment this protocol with real HTTP/2 server and client implementations.
+The previous articles in this series have touched the main principles of HTTP/2 protocols. This installment just introduces how to experiment this protocol with real HTTP/2 server and client implementations.
 
 ### HTTP/2 implementations
-HTTP/2 is already supported by a lot of servers and clients, including Apache httpd 2.4.17+ and Nginx 1.9.5+ on server side and mainstream blowers (e.g. Chrome, FireFox and IE) on client side. In addition, some tools, like Curl and Wireshark, can debug, analyse and visualize this protocol. Please see the implementation list and tool list for more info.
+HTTP/2 is already supported by a lot of servers and clients, including Apache httpd 2.4.17+ and Nginx 1.9.5+ on server side and mainstream browsers (e.g. Chrome, FireFox and IE) on client side. In addition, some tools, like Curl and Wireshark, can debug, analyze and visualize this protocol. Please see the [implementation list](https://github.com/http2/http2-spec/wiki/Implementations) and [tool list](https://github.com/http2/http2-spec/wiki/Tools) for more infos.
 
-This article chooses Jetty as server and Curl as client for demos.
+This article chooses Jetty 9.4.20 as server and Curl 7.65.3 as client for demos. The followings are their version details.
 
 ```
 $ java -jar start.jar -- version
@@ -58,9 +58,9 @@ Features: AsynchDNS HTTP2 HTTPS-proxy IPv6 Largefile libz NTLM NTLM_WB SSL TLS-S
 ```
 
 ### Create key store
-This article plans to demonstrate the connections on not only h2c, but also h2, so it needs certificates to establish secure connections.
+This article plans to demonstrate the connections on not only h2c (HTTP), but also h2 (HTTPS), so it needs certificates to establish secure connections.
 
-Here just creates a self-signed CA firstly, and then this CA is used to issue a server certificate. The certificates are finally contained by a Java key store.
+Here just creates a self-signed CA firstly, and then this CA is used to issue a server certificate. The certificates are finally putted into a Java key store.
 
 ```
 # Generate private key for CA
@@ -89,13 +89,16 @@ $ keytool -importkeystore -srckeystore test.pfx -srcstoretype PKCS12 -srcstorepa
 ```
 
 ### Create server instance
+
+Create directory `$JETTY_HOME/test-base`, here `$JETTY_HOME` stands for the path to local Jetty distribution.
 ```
-# Create directory $JETTY_HOME/test-base
 $ cd $JETTY_HOME
 $ mkdir test-base
 $ cd test-base
+```
 
-# Create test base with supports on HTTP, HTTPS, h2 and h2c
+Create test base with modules supporting HTTP, HTTPS, h2 and h2c.
+```
 $ java -jar ../start.jar --add-to-startd=http,https,http2,http2c,deploy
 WARN  : --add-to-startd is deprecated! Instead use: --create-startd --add-to-start=http,https,http2,http2c,deploy
 
@@ -136,20 +139,23 @@ COPY  : ${jetty.home}/modules/ssl/keystore to ${jetty.base}/etc/keystore
 MKDIR : ${jetty.base}/webapps
 DOWNLD: https://repo1.maven.org/maven2/org/mortbay/jetty/alpn/alpn-boot/8.1.13.v20181017/alpn-boot-8.1.13.v20181017.jar to ${jetty.base}/lib/alpn/alpn-boot-8.1.13.v20181017.jar
 INFO  : Base directory was modified
+```
 
-# Copy the test.jks created in section "Create key store" to test-base etc directory,
-# and change the file name to "keystore", which is the default key store name.
+Copy the `test.jks` created in section `Create key store` to test-base/etc directory, and change the file name to `keystore`, which is the default key store name.
+```
 $ cp /path/to/test.jks $$JETTY_HOME/test-base/etc/keystore
+```
 
-# Obfuscate key store password
+Obfuscate key store password.
+```
 $ java -cp $JETTY_HOME/lib/jetty-util-9.4.20.v20190813.jar org.eclipse.jetty.util.security.Password password
-2019-09-09 11:51:37.538:INFO::main: Logging initialized @187ms to org.eclipse.jetty.util.log.StdErrLog
 password
 OBF:1v2j1uum1xtv1zej1zer1xtn1uvk1v1v
-2019-09-09 11:51:37.556:INFO:oeju.TypeUtil:main: JVM Runtime does not support Modules
 MD5:5f4dcc3b5aa765d61d8327deb882cf99
+```
 
-# Modify the keystore passwords in $JETTY_HOME/etc/jetty-ssl-context.xml
+Modify the key store and key manager passwords in `$JETTY_HOME/etc/jetty-ssl-context.xml` with the above obfuscated password.
+```
 $ vi $JETTY_HOME/etc/jetty-ssl-context.xml
 <Set name="KeyStorePassword"><Property name="jetty.sslContext.keyStorePassword" deprecated="jetty.keystore.password" default="OBF:1v2j1uum1xtv1zej1zer1xtn1uvk1v1v"/></Set>
 <Set name="KeyManagerPassword"><Property name="jetty.sslContext.keyManagerPassword" deprecated="jetty.keymanager.password" default="OBF:1v2j1uum1xtv1zej1zer1xtn1uvk1v1v"/></Set>
@@ -182,7 +188,7 @@ The web description file just defines the index as welcome file.
 </web-app>
 ```
 
-Additional $JETTY_HOME/test-base/webapps/test.xml is needed for defining the test web application.
+Additional `$JETTY_HOME/test-base/webapps/test.xml` is needed for declaring the test web application.
 ```
 <?xml version="1.0"  encoding="ISO-8859-1"?>
 <!DOCTYPE Configure PUBLIC "-//Jetty//Configure//EN" "http://www.eclipse.org/jetty/configure_9_0.dtd">
@@ -194,8 +200,8 @@ Additional $JETTY_HOME/test-base/webapps/test.xml is needed for defining the tes
 ```
 
 ### Simple demos
+#### Start server
 ```
-# Start server with HTTP port 8080 and HTTPS port 8443
 $ java -jar $JETTY_HOME/start.jar jetty.http.port=8080 jetty.ssl.port=8443
 2019-09-09 11:52:26.750:INFO::main: Logging initialized @210ms to org.eclipse.jetty.util.log.StdErrLog
 2019-09-09 11:52:26.839:INFO:oeju.TypeUtil:main: JVM Runtime does not support Modules
@@ -206,8 +212,11 @@ $ java -jar $JETTY_HOME/start.jar jetty.http.port=8080 jetty.ssl.port=8443
 2019-09-09 11:52:27.675:INFO:oejs.AbstractConnector:main: Started ServerConnector@12405818{SSL,[ssl, alpn, h2, http/1.1]}{0.0.0.0:8443}
 2019-09-09 11:52:27.676:INFO:oejs.AbstractConnector:main: Started ServerConnector@9b66ac0{HTTP/1.1,[http/1.1, h2c]}{0.0.0.0:8080}
 2019-09-09 11:52:27.677:INFO:oejs.Server:main: Started @1146ms
+```
+The server started with HTTP port 8080 and HTTPS port 8443.
 
-# HTTP/2 connection on h2c
+#### HTTP/2 connection on h2c
+```
 $ curl -v --http2 http://localhost:8080
 *   Trying ::1:8080...
 * TCP_NODELAY set
@@ -235,9 +244,12 @@ $ curl -v --http2 http://localhost:8080
 < 
 HTTP/2 Test
 * Connection #0 to host localhost left intact
+```
+Obviousely, the HTTP version is upgraded from HTTP/1.1 to HTTP/2.
 
-# HTTP/2 connection on h2
-$ curl -v --http2 --cacert ca.cer https://localhost:8443
+#### HTTP/2 connection on h2
+```
+$ curl -v --http2 --cacert /path/to/ca.cer https://localhost:8443
 *   Trying ::1:8443...
 * TCP_NODELAY set
 * Connected to localhost (::1) port 8443 (#0)
@@ -283,3 +295,4 @@ $ curl -v --http2 --cacert ca.cer https://localhost:8443
 HTTP/2 Test
 * Connection #0 to host localhost left intact
 ```
+This application protocol, namely HTTP in this case, is negotiated to HTTP/2 via ALPN.
