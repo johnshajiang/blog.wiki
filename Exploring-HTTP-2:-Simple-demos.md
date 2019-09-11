@@ -99,45 +99,26 @@ $ cd test-base
 
 Create test base with modules supporting HTTP, HTTPS, h2 and h2c.
 ```
-$ java -jar ../start.jar --add-to-startd=http,https,http2,http2c,deploy
-WARN  : --add-to-startd is deprecated! Instead use: --create-startd --add-to-start=http,https,http2,http2c,deploy
-
-ALERT: There are enabled module(s) with licenses.
-The following 1 module(s):
- + contains software not provided by the Eclipse Foundation!
- + contains software not covered by the Eclipse Public License!
- + has not been audited for compliance with its license
-
- Module: alpn-impl/alpn-8
-  + ALPN is a hosted at github under the GPL v2 with ClassPath Exception.
-  + ALPN replaces/modifies OpenJDK classes in the sun.security.ssl package.
-  + http://github.com/jetty-project/jetty-alpn
-  + http://openjdk.java.net/legal/gplv2+ce.html
-
-Proceed (y/N)? y
-MKDIR : ${jetty.base}/start.d
+$ java -jar ../start.jar --add-to-start=http,https,http2,http2c,deploy
 INFO  : webapp          transitively enabled, ini template available with --add-to-start=webapp
 INFO  : server          transitively enabled, ini template available with --add-to-start=server
 INFO  : alpn-impl       transitively enabled
 INFO  : alpn            transitively enabled, ini template available with --add-to-start=alpn
 INFO  : servlet         transitively enabled
-INFO  : alpn-impl/alpn-8 dynamic dependency of alpn-impl
-INFO  : http2c          initialized in ${jetty.base}/start.d/http2c.ini
+INFO  : http2c          initialized in ${jetty.base}/start.ini
+INFO  : alpn-impl/alpn-11 dynamic dependency of alpn-impl
 INFO  : threadpool      transitively enabled, ini template available with --add-to-start=threadpool
 INFO  : ssl             transitively enabled, ini template available with --add-to-start=ssl
-INFO  : deploy          initialized in ${jetty.base}/start.d/deploy.ini
+INFO  : deploy          initialized in ${jetty.base}/start.ini
 INFO  : security        transitively enabled
-INFO  : alpn-impl/alpn-1.8.0_221 dynamic dependency of alpn-impl/alpn-8
-INFO  : http            initialized in ${jetty.base}/start.d/http.ini
-INFO  : http2           initialized in ${jetty.base}/start.d/http2.ini
-INFO  : https           initialized in ${jetty.base}/start.d/https.ini
+INFO  : alpn-impl/alpn-9 dynamic dependency of alpn-impl/alpn-11
+INFO  : http            initialized in ${jetty.base}/start.ini
+INFO  : http2           initialized in ${jetty.base}/start.ini
+INFO  : https           initialized in ${jetty.base}/start.ini
 INFO  : bytebufferpool  transitively enabled, ini template available with --add-to-start=bytebufferpool
-MKDIR : ${jetty.base}/lib
-MKDIR : ${jetty.base}/lib/alpn
 MKDIR : ${jetty.base}/etc
 COPY  : ${jetty.home}/modules/ssl/keystore to ${jetty.base}/etc/keystore
 MKDIR : ${jetty.base}/webapps
-DOWNLD: https://repo1.maven.org/maven2/org/mortbay/jetty/alpn/alpn-boot/8.1.13.v20181017/alpn-boot-8.1.13.v20181017.jar to ${jetty.base}/lib/alpn/alpn-boot-8.1.13.v20181017.jar
 INFO  : Base directory was modified
 ```
 
