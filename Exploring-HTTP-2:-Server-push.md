@@ -102,14 +102,13 @@ $ java -jar ../start.jar jetty.http.port=8080
 2019-09-26 11:21:29.804:INFO:oejs.Server:main: Started @1385ms
 ```
 
-### Receive pushed resource
+### Client application
 JDK HTTP client APIs provides convenient builder methods to create client (`HttpClient`) and request (`HttpRequest`). And `HttpResponse` provides `BodyHandler` and `PushPromiseHandler` for processing normal and push response bodies respectively.
 
-The below client side application creates a HTTP/2 client to call the Servlet `/push`, and then resolves the multiple response bodies.
+The below client side application creates a HTTP/2 client to call the Servlet `/push`, and then resolves the multiple response bodies. This application also supports canceling push.
 
 ```
-package test;
-
+import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpClient.Version;
@@ -119,11 +118,17 @@ import java.net.http.HttpResponse.BodyHandlers;
 import java.net.http.HttpResponse.PushPromiseHandler;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ServerPushClient {
 
     public static void main(String[] args) throws Exception {
+        // Indicate whether cancel push
+        boolean cancelPush = args != null && args.length > 0
+                ? Boolean.parseBoolean(args[0])
+                : false;
+
         // Create client supporting HTTP/2
         HttpClient client = HttpClient.newBuilder()
                 .version(Version.HTTP_2)
@@ -138,8 +143,15 @@ public class ServerPushClient {
                 = new ConcurrentHashMap<>();
         // Handle the push requests and responses
         PushPromiseHandler<String> pushHandler = (initRequest, pushRequest, acceptor) -> {
-            CompletableFuture<HttpResponse<String>> pushResponsefuture
-                    = acceptor.apply(BodyHandlers.ofString());
+            CompletableFuture<HttpResponse<String>> pushResponsefuture = null;
+            if (!cancelPush) {
+                pushResponsefuture = acceptor.apply(BodyHandlers.ofString());
+            } else {
+                // Directly return a completed CompletableFuture with PushException
+                // to indicate to cancel the push
+                pushResponsefuture = CompletableFuture.failedFuture(
+                        new PushException("Push is cancelled"));
+            }
             pushMap.put(pushRequest, pushResponsefuture);
         };
 
@@ -150,20 +162,79 @@ public class ServerPushClient {
         System.out.println("Request: " + response.request());
         System.out.println("Response body: " + response.body());
 
-        // Show the push requests and responses body
+        // Show the push requests and associated response bodies
         for (HttpRequest pushRequest : pushMap.keySet()) {
-            HttpResponse<String> pushResponse = pushMap.get(pushRequest).join();
-            System.out.println("Push Request: " + pushResponse.request());
-            System.out.println("Push Response body: " + pushResponse.body());
+            try {
+                HttpResponse<String> pushResponse = pushMap.get(pushRequest).join();
+                System.out.println("Push Request: " + pushResponse.request());
+                System.out.println("Push Response body: " + pushResponse.body());
+            } catch (CompletionException e) {
+                if (cancelPush && e.getCause() instanceof PushException) {
+                    System.out.println("Expected " + e.getCause());
+                } else {
+                    throw e;
+                }
+            }
         }
     }
 }
+
+class PushException extends IOException {
+
+    private static final long serialVersionUID = -4945636894146587802L;
+
+    public PushException(String message) {
+        super(message);
+    }
+
+    public PushException(String message, Throwable cause) {
+        super(message, cause);
+    }
+}
 ```
-After run the above client side application, as shown as the followings, we can see two requests. One is the original client request (`/push`); the other is the push request (`/resource`) created by the server. The associated response bodies are straightforward.
+
+In addition, JDK HTTP client implementation provides two system properties, namely `jdk.httpclient.HttpClient.log` and `jdk.internal.httpclient.debug=false`, to enable debug logs. The following test cases just use `-Djdk.httpclient.HttpClient.log=all` for unveiling high level details.
+
+### Receive push
+After run the above client side application with the default `cancelPush` flag (exactly `false`), as shown as the below selected output snippet, there are two requests: one is the original client request (`/push`); the other is the push request (`/resource`) created by the server via `PUSH_PROMISE` frame.
 
 ```
+INFO: FRAME: IN: PUSH_PROMISE: length=158, streamid=1, flags=END_HEADERS  promisedStreamid: 2 headerLength: 154
+INFO: REQUEST: PUSH_PROMISE: http://localhost:8080/resource GET
+INFO: FRAME: IN: HEADERS: length=113, streamid=1, flags=END_HEADERS
+INFO: MISC: handling response (streamid=1)
+INFO: HEADERS: RESPONSE HEADERS:
+    :status: 200
+    date: Fri, 27 Sep 2019 03:37:32 GMT
+    expires: Thu, 01 Jan 1970 00:00:00 GMT
+    server: Jetty(10.0.0-alpha0)
+    set-cookie: JSESSIONID=node0zd0yaz0hmq2k1ly2667xajdup17.node0; Path=/
+INFO: RESPONSE: (GET http://localhost:8080/push) 200 HTTP_2 Local port: 49890
+INFO: MISC: Reading body on stream 1
 Request: http://localhost:8080/push GET
 Response body: Server Push Test
+INFO: FRAME: IN: HEADERS: length=36, streamid=2, flags=END_HEADERS
+INFO: HEADERS: RESPONSE HEADERS (streamid=2):
+    :status: 200
+    accept-ranges: bytes
+    content-length: 8
+    date: Fri, 27 Sep 2019 03:37:32 GMT
+    last-modified: Thu, 26 Sep 2019 12:00:47 GMT
+INFO: RESPONSE: (GET http://localhost:8080/resource) 200 HTTP_2 Local port: 49890
+INFO: MISC: Reading body on stream 2
+INFO: MISC: Push completed on stream 2 for (GET http://localhost:8080/resource) 200
 Push Request: http://localhost:8080/resource GET
 Push Response body: RESOURCE
 ```
+Just highlighting that, the push promise is sent in stream 1, however the push response is sent in stream 2, which is reserved by the push promise.
+
+### Cancel push
+If run the client application with `cancelPush` flag as `true`, we can get the below lines in the logs.
+
+```
+INFO: MISC: No body subscriber for http://localhost:8080/resource GET: Stream 1 cancelled by users handler
+INFO: MISC: cancelling stream 2: java.io.IOException: Stream 1 cancelled by users handler
+INFO: ERROR: Resetting stream 2 with error code 8
+INFO: FRAME: OUT: RESET: length=4, streamid=2, flags=0  Error: Stream cancelled
+```
+It indicates that the stream 2 is canceled by client via `RST_STREAM` frame, in which the error code is `CANCEL (0x8)`.
