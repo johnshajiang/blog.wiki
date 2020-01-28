@@ -1,45 +1,42 @@
-探索HTTP/2系列的第一篇文章已经介绍了HTTP 2协议，本文则将简述用于HTTP/2头部压缩的HPACK协议。
+The first installment in Exploring HTTP/2 series introduces HTTP/2 protocol, and this post will describe protocol HPACK for compressing HTTP headers.
 
-### 1. 基本原理
+### 1. Fundaments
+The basic principles of HPACK are: indexing tables and Huffman coding. During compressing (encoding) and decompressing (decoding), it can store specified headers fields (including field names and values) to indexing tables. Every item in theses tables consists of an index (an integer), name and value. If a header field is already in the tables, the encoding just uses the index instead of the field itself, and of course the decoding searches the field from the table by the given index. However, Huffman coding could be used for compressing the headers not in the indexing tables.
 
-HPACK头部压缩的基本原理就是使用索引表和Huffman编码。在压缩(编码)与解压(解码)过程，可将指定的头部字段(包含字段名与字段值)存储在索引表中。索引表中的每一个条目由索引(一个整数)，字段名和字段值组成。对于存在索引表中的头部字段，在编码时可以仅使用索引作为该字段的代表，在解码时通过该索引从表中查找出对应的字段。对于其它的字符串，则可以使用Huffman编码进行压缩。
+#### 1.1 Indexing table
+The indexing table is combined by two sub tables: the static table and the dynamic table. The static table is pre-defined by HPACK protocol. It contains 61 the most popular headers, though the values of the most of the headers are empty. The static table is read-only that the items and their positions (indices) cannot be changed. The appendix A in HPACK protocol lists all items in the static table. The structure of the dynamic table is similar to that in static table, but the items are not fixed. In practice, it allows to insert and remove items from the dynamic table.
 
-#### 1.1 索引表
-索引表由静态表与动态表组成。静态表由HPACK协议预定义的61个常用的头部字段组成，其中大部分字段的值为空。静态表是只读的，其中的条目及其位置均不可更改。HPACK协议中的附录A列出了全部的静态表条目。动态表也由一系列头部字段组成，但其中的元素不固定，在实际操作中可以插入新的条目，也允许删除已有的条目。
+HPACK protocol requires the both of the indexing tables share the same address space. And the first 61 addresses are allocated to the static table, so the index of the first item in the dynamic table is 62 in the whole indexing table. 
 
-HPACK协议要求静态表与动态表合并在同一个存储空间中，其中静态表置于前部，动态表紧随其后。那么在整个索引表空间中，动态表的第一个条目的索引将是62。动态表的维护原则是先进先出(FIFO)。当向动态表中增加条目时，将总是从第62位插入，原有的条目将全部向右移动一个位置。当从动态表中删除条目时，将总是从最后一位进行删除。
+Although the protocol requires the static table and the dynamic table should be combined, each protocol implementation can use different data structures to store the items. For example, the static table could be in a immutable array, however the dynamic table just be managed by a mutable list.
 
-虽说，协议要求将静态表与动态表合并在一起，但这只是逻辑上的要求。只要动态表的索引是从62开始，那么各个实现可以根据自己的喜好自由地使用存储数据结构。比如，可以将静态表单独放在一个不可变的数组中，而动态表由另一个链表进行存储，这样可能会便于插入和删除条目。只不过，这个链表中元素的下标与动态表中条目的索引之间相差62。
+It's need to be highlighted that the items in the dynamic table can be duplicated.
 
-动态)索引表中的条目允许重复。
+#### 1.2 Huffman coding
+Huffman coding is a lossless data compression based on weight path length. It's known that Huffman algorithm requires a table containing all symbols with given Huffman codes. With the statistics on a large sample of HTTP headers, the appendix B in the HPACK protocol provides this code table.
 
-#### 1.2 Huffman编码
+It has to be aware of that HPACK doesn't require to compress the headers by neither indexing table nor Huffman coding. In practices, the encoding can simply covert the header texts to bytes without any compressing.
 
-Huffman编码是一种用于无损数据压缩的权路径编码算法。在使用该算法时，需要一张所有被编码字符的权重(出现频率)代码表。在对大量的HTTP头部样本进行统计之后，得出了一份适用于HPACK的Huffman代码表，由协议中的附录B列出。
+### 2. Primitive type representations
+HPACK protocol uses only two primitive types: unsigned variable-length integers and strings of octets. This protocol uses integer to represent name indexes, header field indexes, or string lengths. The numbers in header names or values just be treated as string.
 
-必须注意的是，HPACK协议并不要求该协议的实现一定要使用索引表，即便某个字段已经存在于索引表中了。而且也不要求一定要对字符串实施Huffman压缩。也就是说，理论上，在编码时可以不对头部字段进行任何形式的压缩，而只需将所有的字符转化成字节形式。
+#### 2.1 Integer representation
+HPACK doesn't simply represent an integer by using its binary format. This protocol requires that the representation should end at the last bit in a octet. For instance, representing 127. If the representation starts from the first bit of a octet, it must end at the last bit of the octet, like the below,
 
-### 2. 基本数据类型表示法
-
-HPACK协议使用的基本数据类型只有两种：整数；字符串。该协议使用整数去表示索引和字符串的长度。头部字段名和值中出现的数字，只会被当作字符串进行处理。
-
-#### 2.1 整数表示法
-
-HPACK在表示整数时并不是把它简单的转换成二进制形式。因为HPACK希望每一个整数的表示能够从某个8比特位字节(octet，下文将其简写为"字节")中的任何一个比特位开始，但总是要在某个字节的最后一个比特位结束。比如表示127，让它从字节的第一个比特位开始填充，肯定会在最后一个比特位结束，如下图所示：
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
 | 0 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 +---+---+---+---+---+---+---+---+
 ```
-如果第一个比特位被其它值占用(用"?"代表)，只能从第二个比特位开始填充呢？结果依然只需要一个字节，如下所示：
+If the first bit is occupied by another value ("?" for it), the representation on 127 has to start from the second bit of this octet, but one octet is still enough, like the below,
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
 | ? | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
 +---+---+---+---+---+---+---+---+
 ```
-但如果是从第三个比特位开始填充呢？这时会发现一个字节已经不够了，必须要第二个字节。但能否表示成如下形式呢？
+But how about if it starts from the third bit? Obviously, one more octet is needed. Could it be represented as the following format?
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
@@ -48,7 +45,7 @@ HPACK在表示整数时并不是把它简单的转换成二进制形式。因为
 | 1 | ? | ? | ? | ? | ? | ? | ? |
 +---+---+---+---+---+---+---+---+
 ```
-这显然不符合HPACK协议的要求，因为它希望能够在某个字节的最后一个比特位结束这个表示。为达到这一目的，HPACK协议设计出了一种如下图所示的表示法，
+It absolutely isn't compliant to the protocol due to the above representation doesn't end at the last bit of the second octet. So, HPACK designs a delicate representation, as shown as the below,
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
@@ -61,7 +58,7 @@ HPACK在表示整数时并不是把它简单的转换成二进制形式。因为
 | 0 |    Value-(2^N-1) MSB      |
 +---+---------------------------+
 ```
-第一个字节中能够被用来填充整数表示位的比特位数(上图中的为6)被称为prefix。下面是该表示法的Java语言实现，
+The count of bits in the first octet used for integer representation is called prefix (it's 6 in the above case). The below is the implementation in Java.
 ```
 public void encodeInteger(int value, int prefix) {
     if (value >> prefix <= 0) {
@@ -80,7 +77,7 @@ private void printBinary(int value) {
     System.out.println(String.format("%8s", Integer.toBinaryString(value)).replace(" ", "0"));
 }
 ```
-根据上述算法可知，当prefix为6时，127的表示法如下图所示：
+According to the above algorithm, if prefix is 6, the representation of 127 is the below,
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
@@ -90,7 +87,7 @@ private void printBinary(int value) {
 +---+---+---+-------------------+
 ```
 
-#### 2.2 字符串表示法
+#### 2.2 String representation
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
@@ -99,16 +96,16 @@ private void printBinary(int value) {
 |  String Data (Length octets)  |
 +-------------------------------+
 ```
-HPACK协议使用上图展示的表示法，它由三部分组成：
-[1]Huffman标志，表示该字符串是否为Huffman编码，占用一个比特位。
-[2]字符串长度，一个使用2.1节所述方法表示的整数，其中prefix为7。
-[3]字符串值。若Huffman标志为0，该值就是原始字符串的字节，否则该值是经Huffman编码过的数据。由于经Huffman编码过的数据并不总是能在一个字节的最后一个比特位处结束，所以可能会使用EOS(end-of-string)符号进行填充。
+The above diagram illustrates the representation on string. It consists of three parts:
+* Huffman flag (H): It indicates if the string is Huffman codes. The length is 1-bit.
+* Length: An integer indicating the length of the string. It applies the representation for integer stated in section 2.1, and the prefix value is 7.
+* String data: If the Huffman flag is 0, the value is original string bytes; otherwise, it's the result encoded by Huffman coding. Since the Huffman-encoded data may not end at the last bit of a octet, it has to add some EOS (end-of-string) symbols as padding.
 
-### 3. 头部字段表示法
-有了第2节介绍的基本数据类型的表示法作为基础，现在就可以阐述头部字段的表示法了。HPACK协议将该字段的表示法分成4种类型。在表示法开头有一个或若干个比特位用于表示类型。
+### 3. Header field representations
+Now it can represent header fields based on the representations described in section 2. HPACK protocol categorizes the representations to 4 different types. The leading variable-length bits in each representation are used to indicate the types.
 
-#### 3.1 已在索引表的头部字段
-类型标识占用1个比特位，值为1。索引使用prefix为7的整数表示法。在解码时，不会更新动态表。
+#### 3.1 Indexed header field representation
+The type flag needs 1 bit, and the value is 1. The index applies the integer representation with prefix 7. The decoding doesn't update the dynamic table.
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
@@ -116,10 +113,9 @@ HPACK协议使用上图展示的表示法，它由三部分组成：
 +---+---------------------------+
 ```
 
-#### 3.2 将置入索引表的头部字段
-
-类型标识占用2个比特位，值为01。在解码时，会向动态表内插入新条目。这种类型又被分成两种情况：
-* 头部字段名已在索引表中，字段名索引使用prefix为6的整数表示法，而字段值使用字符串表示法。
+#### 3.2 Literal header field with incremental Indexing
+The type flag needs 2 bits, and the value is 01. The decoding will insert new items into the dynamic table. However there're two cases:
+* The header field name is already in the indexing table. The field name applies integer representation with prefix 6, and field value applies string literal representation.
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
@@ -130,7 +126,7 @@ HPACK协议使用上图展示的表示法，它由三部分组成：
 | Value String (Length octets)  |
 +-------------------------------+
 ```
-* 头部字段名不在索引表中，字段名和字段值均使用字符串表示法，而第一个字节的后6个比特位均使用0填充。
+* The header field name isn't in the indexing table. The both of field name and value are expressed as string literals. And the trailing 6 bits in the first octet are filled with 0. 
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
@@ -145,9 +141,9 @@ HPACK协议使用上图展示的表示法，它由三部分组成：
 | Value String (Length octets)  |
 +-------------------------------+
 ```
-#### 3.3 暂不置入索引表的头部字段
-类型标识占用4个比特位，值为0000。在解码时，不向动态表内插入新条目。这种类型又被分成两种情况：
-* 头部字段名已在索引表中，字段名索引使用prefix为4的整数表示法，而字段值使用字符串表示法。
+#### 3.3 Literal header field without indexing
+The type flag needs 4 bits, and the value is 0000. The decoding doesn't insert new items into the dynamic table. And there're also two cases:
+* The header field is already in the indexing table. The field name applies integer representation with prefix 4, and field value applies string literal representation.
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
@@ -158,7 +154,7 @@ HPACK协议使用上图展示的表示法，它由三部分组成：
 | Value String (Length octets)  |
 +-------------------------------+
 ```
-* 头部字段名不在索引表中，字段名和字段值均使用字符串表示法，而第一个字节的后4个比特位均使用0填充。
+* The header field name isn't in the indexing table. The both of field name and value are expressed as string literals. And the trailing 4 bits in the first octet are filled with 0. 
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
@@ -173,9 +169,9 @@ HPACK协议使用上图展示的表示法，它由三部分组成：
 | Value String (Length octets)  |
 +---+---------------------------+
 ```
-#### 3.4 永不置入索引表的头部字段
-类型标识占用4个比特位，值为0001。在解码时，不向动态表内插入新条目。这种类型又被分成两种情况：
-* 头部字段名已在索引表中，字段名索引使用prefix为4的整数表示法，而字段值使用字符串表示法。
+#### 3.4 Literal header field never indexed
+The type flag needs 4 bits, and the value is 0001. The decoding doesn't insert new items into the dynamic table. And there're also two cases:
+* The header field is already in the indexing table. The field name applies integer representation with prefix 4, and field value applies string literal representation.
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
@@ -186,7 +182,7 @@ HPACK协议使用上图展示的表示法，它由三部分组成：
 | Value String (Length octets)  |
 +-------------------------------+
 ```
-* 头部字段名不在索引表中，字段名和字段值均使用字符串表示法，而第一个字节的后4个比特位均使用0填充。
+* The header field name isn't in the indexing table. The both of field name and value are expressed as string literals. And the trailing 4 bits in the first octet are filled with 0. 
 ``` 
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
@@ -201,16 +197,16 @@ HPACK协议使用上图展示的表示法，它由三部分组成：
 | Value String (Length octets)  |
 +-------------------------------+
 ```
-可以发现，3.2节与3.3节中的表示法除了类型标识不同之外，其它的都完全相同。那么它们的区别是什么呢？类型0000表示的字段在经过多次解码与编码时，可能会被某个中介者置入索引表中。而类型0001表示法强调了该字段无论在任何时候都不可置入索引表。类型0001可用于表示包含有敏感信息，如密码，的字段值，以避免对这些值进行压缩时产生的风险。
+It can find that the representations in section 3.2 and 3.3 are the same, except for the type flags. What's the key difference between them? The header fields represented by type 0000 would be inserted into the indexing table at an intermediate encoding or decoding. However, the representation type 0001 ensures that the fields always cannot be inserted into the indexing table.
 
-### 4. 动态表的管理
-动态表中的条目被认为是有尺寸的，其计算公式为：字段名的字节长度+字段值的字节长度+32。字段名/值的长度是指它们的原始字节的长度，而非经过Huffman编码后的字节的长度。
+### 4. The dynamic table management
+It can calculate the size of an item in the dynamic table, the expression is: `the length of field name octets + the length of field value octets + 32`. The lengths are the lengths of original field name and value octets, but not the lengths of Huffman-encoded string octets.
 
-动态表的尺寸就是其中所有条目的尺寸之和。动态表的最大尺寸是有限的，可以通过下面的整数表示法来通知协议的现实去改变动态表的最大尺寸。
+The size of the dynamic table is the sum of the size of its items. The size of the dynamic table is limited. The below integer representation can be used to inform the protocol implementations to change the size of the dynamic table.
 ```
   0   1   2   3   4   5   6   7
 +---+---+---+---+---+---+---+---+
 | 0 | 0 | 1 |   Max size (5+)   |
 +---+---------------------------+
 ```
-当插入新的条目或改变动态表的最大尺寸时，可能导致已有的一个或多个条目被逐出，甚至清空整个动态表。将动态表的最大尺寸设置为0是合法的，实际上，这是一种常用的清空动态表的途径。
+Inserting a new item or resizing the dynamic table may result in one or more items are removed, and even clearing the whole dynamic table. It allows to resize the dynamic table to 0. In fact, this is a general way to reset this table.
