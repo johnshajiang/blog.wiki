@@ -1,6 +1,6 @@
 This just be a note on installing and configuring server and client for HTTP/2 testing.
-The system is Ubuntu 18.04.4 LTS. The testing server is Apache httpd, and the testing client is cURL.
-OpenSSL is selected as the underlying SSL/TLS lib.
+The system is Ubuntu 18.04.4 LTS. The testing server is Apache httpd 2.4.41, and the testing client is cURL 7.68.0.
+OpenSSL 1.1.1d is selected as the underlying SSL/TLS lib.
 
 ### Install common tools
 ```
