@@ -1,6 +1,6 @@
 This just be a note on installing and configuring server and client for HTTP/2 testing.
-The system is Ubuntu 18.04.4 LTS. The testing server is Apache httpd 2.4.41, and the testing client is cURL 7.68.0.
-OpenSSL 1.1.1d is selected as the underlying SSL/TLS lib.
+The system is Ubuntu 18.04.4 LTS. The testing server is Apache httpd, and the testing client is cURL.
+OpenSSL is selected as the underlying SSL/TLS lib.
 
 ### Install common tools
 ```
@@ -36,7 +36,7 @@ ldconfig
 wget https://www.openssl.org/source/openssl-1.1.1d.tar.gz
 tar xvf openssl-1.1.1d.tar.gz
 cd openssl-1.1.1d
-./config --prefix=~/http2/openssl-1.1.1d -fPIC no-gost no-shared no-zlib \
+./config --prefix=/path/to/http2/openssl-1.1.1d -fPIC no-gost no-shared no-zlib \
 enable-ssl3 enable-weak-ssl-ciphers enable-ssl-trace
 make
 make install
@@ -47,21 +47,21 @@ make install
 wget http://mirrors.tuna.tsinghua.edu.cn/apache/apr/apr-1.7.0.tar.gz
 tar xvf apr-1.7.0.tar.gz
 cd apr-1.7.0
-./configure --prefix=~/http2/apr-1.7.0
+./configure --prefix=/path/to/http2/apr-1.7.0
 make
 make install
 
 wget http://mirrors.tuna.tsinghua.edu.cn/apache/apr/apr-util-1.6.1.tar.gz
 tar xvf apr-util-1.6.1.tar.gz
 cd apr-util-1.6.1
-./configure --prefix=~/http2/apr-util-1.6.1 --with-apr=~/http2/apr-1.7.0
+./configure --prefix=/path/to/http2/apr-util-1.6.1 --with-apr=/path/to/http2/apr-1.7.0
 make
 make install
 
 wget https://ftp.pcre.org/pub/pcre/pcre-8.44.tar.gz
 tar xvf pcre-8.44.tar.gz
 cd pcre-8.44
-./configure --prefix=~/http2/pcre-8.44
+./configure --prefix=/path/to/http2/pcre-8.44
 make
 make install
 ```
@@ -71,18 +71,18 @@ make install
 wget http://mirrors.ibiblio.org/apache/httpd/httpd-2.4.41.tar.gz
 tar xvf httpd-2.4.41.tar.gz
 cd httpd-2.4.41
-./configure --prefix=~/http2/httpd-2.4.41 \
+./configure --prefix=/path/to/http2/httpd-2.4.41 \
 --enable-ssl --enable-http2 --enable-so \
---with-ssl=~/http2/openssl-1.1.1d \
---with-apr=~/http2/apr-1.7.0 \
---with-apr-util=~/http2/apr-util-1.6.1 \
---with-pcre=~/http2/pcre-8.44/bin/pcre-config
+--with-ssl=/path/to/http2/openssl-1.1.1d \
+--with-apr=/path/to/http2/apr-1.7.0 \
+--with-apr-util=/path/to/http2/apr-util-1.6.1 \
+--with-pcre=/path/to/http2/pcre-8.44/bin/pcre-config
 ```
 
 ### Configurations
 #### Generate certificates
 ```
-cd ~/http2/apache-2.4.41/conf
+cd /path/to/http2/apache-2.4.41/conf
 mkdir ssl
 cd ssl
 
@@ -131,7 +131,7 @@ Protocols h2 h2c http/1.1
 wget https://curl.haxx.se/download/curl-7.68.0.tar.gz
 tar xvf curl-7.68.0.tar.gz
 cd curl-7.68.0
-./configure --prefix=~/http2/curl-7.68.0 --with-ssl=~/http2/openssl-1.1.1d
+./configure --prefix=/path/to/http2/curl-7.68.0 --with-ssl=/path/to/http2/openssl-1.1.1d
 make
 make install
 ```
