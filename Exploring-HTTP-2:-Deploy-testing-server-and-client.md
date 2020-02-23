@@ -4,9 +4,10 @@ OpenSSL 1.1.1d is selected as the underlying SSL/TLS lib.
 
 ### Install common tools
 ```
-sudo apt-get install make binutils autoconf automake autotools-dev libtool pkg-config \
-zlib1g-dev libcunit1-dev libssl-dev libxml2-dev libev-dev libevent-dev libjansson-dev \
-libjemalloc-dev g++ python3-setuptools python3-dev
+sudo apt-get install make binutils autoconf automake autotools-dev \
+libtool pkg-config zlib1g-dev libcunit1-dev libssl-dev libxml2-dev \
+python3-setuptools python3-dev libev-dev libevent-dev libjansson-dev \
+libjemalloc-dev g++
 
 sudo apt-get install python3-pip
 pip3 install -U cython
