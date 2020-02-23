@@ -42,7 +42,7 @@ make
 make install
 ```
 
-### Install Apache Portable Runtime
+### Install Apache dependencies
 ```
 wget http://mirrors.tuna.tsinghua.edu.cn/apache/apr/apr-1.7.0.tar.gz
 tar xvf apr-1.7.0.tar.gz
