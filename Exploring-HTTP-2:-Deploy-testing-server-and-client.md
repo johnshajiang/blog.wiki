@@ -113,6 +113,9 @@ SSLCertificateFile "conf/ssl/server.cer"
 SSLCertificateKeyFile "conf/ssl/server.key"
 
 # Edit conf/httpd.conf
+# Enable HTTP/2 protocols
+Protocols h2 h2c http/1.1
+
 # Secure (SSL/TLS) connections
 Include conf/extra/httpd-ssl.conf
 
@@ -122,8 +125,7 @@ LoadModule http2_module modules/mod_http2.so
 LoadModule ssl_module modules/mod_ssl.so
 LoadModule auth_digest_module modules/mod_auth_digest.so
 
-# Enable HTTP/2 protocols
-Protocols h2 h2c http/1.1
+ServerName localhost
 ```
 
 ### Install cURL
