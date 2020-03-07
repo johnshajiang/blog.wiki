@@ -193,7 +193,7 @@ class PushException extends IOException {
 }
 ```
 
-In addition, JDK HTTP client implementation provides two system properties, namely `jdk.httpclient.HttpClient.log` and `jdk.internal.httpclient.debug=false`, to enable debug logs. The following test cases just use `-Djdk.httpclient.HttpClient.log=all` for unveiling high level details.
+In addition, JDK HTTP client implementation provides two system properties, namely `jdk.httpclient.HttpClient.log` and `jdk.internal.httpclient.debug`, to enable debug logs. The following test cases just use `-Djdk.httpclient.HttpClient.log=all` for unveiling high level details.
 
 ### Receive push
 After run the above client side application with the default `cancelPush` flag (exactly `false`), as shown as the below selected output snippet, there are two requests: one is the original client request (`/push`); the other is the push request (`/resource`) created by the server via `PUSH_PROMISE` frame.
