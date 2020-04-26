@@ -12,6 +12,10 @@
 # +--------------+-------------+------------------+---------+
 # |  EC          |  ECDSA      |  SECP256R1       |  SHA256 |
 # +--------------+-------------+------------------+---------+
+# |  EC          |  ECDSA      |  SECP384R1       |  SHA384 |
+# +--------------+-------------+------------------+---------+
+# |  EC          |  ECDSA      |  SECP521R1       |  SHA512 |
+# +--------------+-------------+------------------+---------+
 # |  EC          |  ECDSA      |  SECP256R1       |  SHA1   |
 # +--------------+-------------+------------------+---------+
 # |  EC          |  RSA        |  2048            |  SHA256 |
@@ -87,6 +91,40 @@ echo "client, SHA256withECDSA, secp256r1"
 openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out client-ec-secp256r1-sha256.key
 openssl req -new -key client-ec-secp256r1-sha256.key -subj "/CN=client-ec-secp256r1-sha256" -sha256 -out client-ec-secp256r1-sha256.csr
 openssl x509 -extfile ee.ext -req -CAcreateserial -days 3650 -in client-ec-secp256r1-sha256.csr -sha256 -CA ca-ec-secp256r1-sha256.cer -CAkey ca-ec-secp256r1-sha256.key -out client-ec-secp256r1-sha256.cer
+
+####################
+
+echo "CA, SHA384withECDSA, secp384r1"
+openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:P-384 -pkeyopt ec_param_enc:named_curve -out ca-ec-secp384r1-sha384.key
+openssl req -new -key ca-ec-secp384r1-sha384.key -subj "/CN=ca-ec-secp384r1-sha384" -sha384 -out ca-ec-secp384r1-sha384.csr
+openssl x509 -extfile ca.ext -req -CAcreateserial -days 3650 -in ca-ec-secp384r1-sha384.csr -sha384 -signkey ca-ec-secp384r1-sha384.key -out ca-ec-secp384r1-sha384.cer
+
+echo "server (localhost), SHA384withECDSA, secp384r1"
+openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:P-384 -pkeyopt ec_param_enc:named_curve -out localhost-ec-secp384r1-sha384.key
+openssl req -new -key localhost-ec-secp384r1-sha384.key -subj "/CN=localhost" -sha384 -out localhost-ec-secp384r1-sha384.csr
+openssl x509 -extfile ee.ext -req -CAcreateserial -days 3650 -in localhost-ec-secp384r1-sha384.csr -sha384 -CA ca-ec-secp384r1-sha384.cer -CAkey ca-ec-secp384r1-sha384.key -out localhost-ec-secp384r1-sha384.cer
+
+echo "client, SHA384withECDSA, secp384r1"
+openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:P-384 -pkeyopt ec_param_enc:named_curve -out client-ec-secp384r1-sha384.key
+openssl req -new -key client-ec-secp384r1-sha384.key -subj "/CN=client-ec-secp384r1-sha384" -sha384 -out client-ec-secp384r1-sha384.csr
+openssl x509 -extfile ee.ext -req -CAcreateserial -days 3650 -in client-ec-secp384r1-sha384.csr -sha384 -CA ca-ec-secp384r1-sha384.cer -CAkey ca-ec-secp384r1-sha384.key -out client-ec-secp384r1-sha384.cer
+
+####################
+
+echo "CA, SHA512withECDSA, secp521r1"
+openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:P-521 -pkeyopt ec_param_enc:named_curve -out ca-ec-secp521r1-sha512.key
+openssl req -new -key ca-ec-secp521r1-sha512.key -subj "/CN=ca-ec-secp521r1-sha512" -sha512 -out ca-ec-secp521r1-sha512.csr
+openssl x509 -extfile ca.ext -req -CAcreateserial -days 3650 -in ca-ec-secp521r1-sha512.csr -sha512 -signkey ca-ec-secp521r1-sha512.key -out ca-ec-secp521r1-sha512.cer
+
+echo "server (localhost), SHA512withECDSA, secp521r1"
+openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:P-521 -pkeyopt ec_param_enc:named_curve -out localhost-ec-secp521r1-sha512.key
+openssl req -new -key localhost-ec-secp521r1-sha512.key -subj "/CN=localhost" -sha512 -out localhost-ec-secp521r1-sha512.csr
+openssl x509 -extfile ee.ext -req -CAcreateserial -days 3650 -in localhost-ec-secp521r1-sha512.csr -sha512 -CA ca-ec-secp521r1-sha512.cer -CAkey ca-ec-secp521r1-sha512.key -out localhost-ec-secp521r1-sha512.cer
+
+echo "client, SHA512withECDSA, secp521r1"
+openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:P-521 -pkeyopt ec_param_enc:named_curve -out client-ec-secp521r1-sha512.key
+openssl req -new -key client-ec-secp521r1-sha512.key -subj "/CN=client-ec-secp521r1-sha512" -sha512 -out client-ec-secp521r1-sha512.csr
+openssl x509 -extfile ee.ext -req -CAcreateserial -days 3650 -in client-ec-secp521r1-sha512.csr -sha512 -CA ca-ec-secp521r1-sha512.cer -CAkey ca-ec-secp521r1-sha512.key -out client-ec-secp521r1-sha512.cer
 
 ####################
 
