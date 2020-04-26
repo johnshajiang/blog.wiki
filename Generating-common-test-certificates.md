@@ -1,5 +1,30 @@
 ```
+#
 # Generates common certificates for testing usages.
+# The generated certificates cover the following combinations.
+#
+# +==============+=============+==================+=========+
+# |  Public Key  |  Signature  |  Key size/Curve  |  Hash   |
+# +==============+=============+==================+=========+
+# |  RSA         |  RSA        |  2048            |  SHA256 |
+# +--------------+-------------+------------------+---------+
+# |  RSA         |  RSA        |  1024            |  SHA1   |
+# +--------------+-------------+------------------+---------+
+# |  EC          |  ECDSA      |  SECP256R1       |  SHA256 |
+# +--------------+-------------+------------------+---------+
+# |  EC          |  ECDSA      |  SECP256R1       |  SHA1   |
+# +--------------+-------------+------------------+---------+
+# |  EC          |  RSA        |  2048            |  SHA256 |
+# +--------------+-------------+------------------+---------+
+# |  EC          |  RSA        |  1024            |  SHA1   |
+# +--------------+-------------+------------------+---------+
+# |  RSASSA-PSS  |  RSASSA-PSS |  1024            |  SHA1   |
+# +--------------+-------------+------------------+---------+
+# |  DSA         |  DSA        |  2048            |  SHA256 |
+# +--------------+-------------+------------------+---------+
+# |  DSA         |  DSA        |  1024            |  SHA1   |
+# +--------------+-------------+------------------+---------+
+#
 
 #!/bin/bash
 
@@ -136,7 +161,6 @@ openssl x509 -extfile ee.ext -req -CAcreateserial -days 3650 -in client-pss-2048
 echo "CA, SHA256withDSA, 2048 bits"
 openssl genpkey -genparam -algorithm dsa -pkeyopt dsa_paramgen_bits:2048 -pkeyopt dsa_paramgen_q_bits:256 -out ca-dsa-2048-sha256.param
 openssl genpkey -paramfile ca-dsa-2048-sha256.param -out ca-dsa-2048-sha256.key
-openssl genpkey -algorithm rsa -pkeyopt rsa_keygen_bits:2048 -pkeyopt rsa_keygen_pubexp:65537 -out ca-dsa-2048-sha256.key
 openssl req -new -key ca-dsa-2048-sha256.key -subj "/CN=ca-dsa-2048-sha256" -sha256 -out ca-dsa-2048-sha256.csr
 openssl x509 -extfile ca.ext -req -CAcreateserial -days 3650 -in ca-dsa-2048-sha256.csr -sha256 -signkey ca-dsa-2048-sha256.key -out ca-dsa-2048-sha256.cer
 
@@ -157,7 +181,6 @@ openssl x509 -extfile ee.ext -req -CAcreateserial -days 3650 -in client-dsa-2048
 echo "CA, SHA1withDSA, 1024 bits"
 openssl genpkey -genparam -algorithm dsa -pkeyopt dsa_paramgen_bits:1024 -pkeyopt dsa_paramgen_q_bits:256 -out ca-dsa-1024-sha1.param
 openssl genpkey -paramfile ca-dsa-1024-sha1.param -out ca-dsa-1024-sha1.key
-openssl genpkey -algorithm rsa -pkeyopt rsa_keygen_bits:1024 -pkeyopt rsa_keygen_pubexp:65537 -out ca-dsa-1024-sha1.key
 openssl req -new -key ca-dsa-1024-sha1.key -subj "/CN=ca-dsa-1024-sha1" -sha1 -out ca-dsa-1024-sha1.csr
 openssl x509 -extfile ca.ext -req -CAcreateserial -days 3650 -in ca-dsa-1024-sha1.csr -sha1 -signkey ca-dsa-1024-sha1.key -out ca-dsa-1024-sha1.cer
 
