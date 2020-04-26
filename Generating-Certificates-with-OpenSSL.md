@@ -11,7 +11,7 @@ This is deliberate. In further development, these commands could be abstracted a
 ```
 # Generate X.509 version 3 extension file for CA
 echo "subjectKeyIdentifier = hash" > ca.ext
-echo "authorityKeyIdentifier = keyid" >> ca.ext
+echo "authorityKeyIdentifier = keyid,issuer" >> ca.ext
 echo "basicConstraints = critical,CA:TRUE" >> ca.ext
 
 # Generate X.509 version 3 extension file for EE
