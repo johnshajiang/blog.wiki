@@ -1,13 +1,16 @@
 ### Certificates
 ```
+# X.509 certificate extension for CA
+# The CA should have critical key usage crl signing and extended key usage OCSP signing.
 cat > ca.ext << EOF
-basicConstraints=critical,CA:TRUE
 subjectKeyIdentifier=hash
 authorityKeyIdentifier=keyid,issuer
+basicConstraints=critical,CA:TRUE
 keyUsage=critical,keyCertSign,cRLSign,digitalSignature
 extendedKeyUsage=critical,OCSPSigning
 EOF
 
+# X.509 certificate extension for end entity
 cat > ee.ext << EOF
 subjectKeyIdentifier=hash
 authorityKeyIdentifier=keyid,issuer
@@ -35,7 +38,7 @@ cat > openssl.cnf << EOF
 database = index
 EOF
 
-# Revoke certificate, and store the revocation status
+# Revoke certificate, and store the revocation status into index
 openssl ca -config openssl.cnf -name crl -revoke revoked.cer -cert ca.cer -keyfile ca.key -crl_reason superseded -md sha256
 
 # The status info for revoked.cer in index
@@ -95,7 +98,7 @@ openssl verify -crl_check -CAfile ca valid.cer
 valid.cer: OK
 
 # Verify revoked certificate
-# The status is revoked.
+# The status is revoked
 openssl verify -crl_check -CAfile ca revoked.cer 
 CN = revoked
 error 23 at 0 depth lookup: certificate revoked
@@ -174,13 +177,13 @@ Response verify OK
 valid.cer: unknown
 	This Update: Jul 14 12:09:42 2020 GMT
 
-# Add valid.cer to index
+# Add valid.cer to index by manual
 echo -e "V\t20300101000000Z\t\t`openssl x509 -noout -serial -in valid.cer | sed 's/.*=//'`\tunknown\t/CN=valid" >> index
 
 # The updated index file
 cat index
 R	200813034252Z	200714034259Z,superseded	06E1A7326485827C7D43F311CA03D1F968773FCD	unknown	/CN=revoked
-V	20300101000000Z		06E1A7326485827C7D43F311CA03D1F968773FCC	unknown	/CN=valid
+V	300714034259Z		06E1A7326485827C7D43F311CA03D1F968773FCC	unknown	/CN=valid
 
 # Re-request revocation status for valid certificate
 # The status is good now
