@@ -22,7 +22,7 @@
 # +--------------+-------------+------------------+---------+
 # |  EC          |  RSA        |  1024            |  SHA1   |
 # +--------------+-------------+------------------+---------+
-# |  RSASSA-PSS  |  RSASSA-PSS |  1024            |  SHA1   |
+# |  RSASSA-PSS  |  RSASSA-PSS |  1024            |  SHA256 |
 # +--------------+-------------+------------------+---------+
 # |  DSA         |  DSA        |  2048            |  SHA256 |
 # +--------------+-------------+------------------+---------+
@@ -33,13 +33,19 @@
 #!/bin/bash
 
 echo "Generate X.509 version 3 extensions for CA"
-echo "subjectKeyIdentifier = hash" > ca.ext
-echo "authorityKeyIdentifier = keyid,issuer" >> ca.ext
-echo "basicConstraints = critical,CA:TRUE" >> ca.ext
+cat > ca.ext << EOF
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+basicConstraints=critical,CA:TRUE
+keyUsage=critical,keyCertSign,cRLSign,digitalSignature
+extendedKeyUsage=critical,OCSPSigning
+EOF
 
 echo "Generate X.509 version 3 extensions for EE"
-echo "subjectKeyIdentifier = hash" > ee.ext
-echo "authorityKeyIdentifier = keyid,issuer" >> ee.ext
+cat > ee.ext << EOF
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+EOF
 
 ####################
 
