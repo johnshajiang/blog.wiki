@@ -162,10 +162,15 @@ OCSP Response Data:
          5f:84:6f:70
 Certificate:
 ...
+Response verify OK
+revoked.cer: revoked
+	This Update: Jul 19 08:53:50 2020 GMT
+	Reason: superseded
+	Revocation Time: Jul 14 03:42:59 2020 GMT
 
 # Re-use the stored OCSP request and response,
-# then it's unnecessary to connect the OCSP responder.
-openssl ocsp -sha256 -issuer ca.cer -cert revoked.cer -text -reqin req.out -respin resp.out -no_nonce
+# then it's unnecessary to speicfy the certificate and connect to the OCSP responder.
+openssl ocsp -issuer ca.cer -text -reqin req.out -respin resp.out
 OCSP Request Data:
     Version: 1 (0x0)
     Requestor List:
@@ -174,6 +179,9 @@ OCSP Request Data:
           Issuer Name Hash: 6D55A0A38E5290F86E181E6A9C8E91F3AA5EE0E0CA89D5B77FFF149591933271
           Issuer Key Hash: B8E5F40879373A7FCC8E0598BB7543DD15F723259E4CCF9DD410BB42997A70BC
           Serial Number: 06E1A7326485827C7D43F311CA03D1F968773FCD
+    Request Extensions:
+        OCSP Nonce: 
+            0410CB134DF748A2E573211D7B3B9BC0CD17
 OCSP Response Data:
     OCSP Response Status: successful (0x0)
     Response Type: Basic OCSP Response
@@ -213,10 +221,6 @@ OCSP Response Data:
 Certificate:
 ...
 Response verify OK
-revoked.cer: revoked
-	This Update: Jul 18 14:09:51 2020 GMT
-	Reason: superseded
-	Revocation Time: Jul 14 03:42:59 2020 GMT
 
 # Request revocation status for valid certificate
 # The status is unkown due to the certificate is not in the database (exactly, index file)
