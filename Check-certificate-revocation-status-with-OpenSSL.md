@@ -108,18 +108,11 @@ error revoked.cer: verification failed
 ### OCSP (Online Certificate Status Protocol)
 ```
 # Start OCSP responder
-openssl ocsp -index index -rmd sha256 -CA ca.cer -rsigner ca.cer -rkey ca.key -port 8444 -text
+openssl ocsp -index index -rmd sha256 -CA ca.cer -rsigner ca.cer -rkey ca.key -port 8444
 
-# Request revocation status for revoked certificate
-# The status is revoked
-openssl ocsp -sha256 -issuer ca.cer -cert revoked.cer -url http://localhost:8444
-Response verify OK
-revoked.cer: revoked
-	This Update: Jul 14 12:05:47 2020 GMT
-	Reason: superseded
-	Revocation Time: Jul 14 03:42:59 2020 GMT
-
-# OCSP request and response
+# Request revocation status for revoked certificate. The status is revoked.
+# It also stores OCSP resquest and response to local file req.out and resp.out respectively.
+openssl ocsp -sha256 -issuer ca.cer -cert revoked.cer -text -reqout req.out -respout resp.out -url http://localhost:8444
 OCSP Request Data:
     Version: 1 (0x0)
     Requestor List:
@@ -130,13 +123,13 @@ OCSP Request Data:
           Serial Number: 06E1A7326485827C7D43F311CA03D1F968773FCD
     Request Extensions:
         OCSP Nonce: 
-            0410058E10899D6B5C00898AA63D65347E51
+            0410CB134DF748A2E573211D7B3B9BC0CD17
 OCSP Response Data:
     OCSP Response Status: successful (0x0)
     Response Type: Basic OCSP Response
     Version: 1 (0x0)
     Responder Id: CN = ca
-    Produced At: Jul 14 12:05:47 2020 GMT
+    Produced At: Jul 18 14:09:51 2020 GMT
     Responses:
     Certificate ID:
       Hash Algorithm: sha256
@@ -146,29 +139,84 @@ OCSP Response Data:
     Cert Status: revoked
     Revocation Time: Jul 14 03:42:59 2020 GMT
     Revocation Reason: superseded (0x4)
-    This Update: Jul 14 12:05:47 2020 GMT
+    This Update: Jul 18 14:09:51 2020 GMT
 
     Response Extensions:
         OCSP Nonce: 
-            0410058E10899D6B5C00898AA63D65347E51
+            0410CB134DF748A2E573211D7B3B9BC0CD17
     Signature Algorithm: sha256WithRSAEncryption
-         8d:9d:c0:29:bf:66:31:33:e1:d6:79:82:a8:0e:d9:f7:27:29:
-         db:8c:73:b8:88:7e:bd:be:3d:9a:0b:8d:47:79:5f:11:63:ca:
-         54:8c:36:23:02:6f:93:00:54:33:29:e8:64:3f:1a:e7:2c:6c:
-         96:3d:59:05:9c:8e:49:be:c3:b7:d1:f5:85:d4:02:ed:ce:74:
-         21:1d:c8:13:c1:d8:5f:b2:c5:42:bd:a5:02:45:82:35:fc:32:
-         2a:13:cf:df:1d:d4:67:99:90:87:dc:a7:ec:cf:48:a8:42:4f:
-         05:6d:0b:4e:b4:43:cc:a5:1d:73:57:5b:37:ca:fc:ee:ea:88:
-         9a:38:b5:56:5c:54:98:8f:2f:db:f8:cc:ec:1b:c8:96:75:43:
-         b5:58:a8:29:19:56:ff:bf:11:bd:bb:fc:8d:50:66:ac:2c:47:
-         11:6e:43:84:62:94:8e:34:30:5b:b6:5d:67:61:50:a2:00:3c:
-         7a:96:a7:08:14:12:05:15:11:a0:20:00:62:7c:0b:ea:48:6b:
-         6f:a5:06:a7:5a:af:4e:7c:d3:40:c2:44:8e:21:f3:6c:77:66:
-         48:ec:ea:70:6b:27:82:f2:6b:45:7c:01:8a:b0:af:4a:87:e0:
-         10:65:f2:ed:fa:26:4a:92:d4:24:e0:1f:1d:e6:dd:7a:ce:04:
-         21:05:a5:0c
+         95:8f:2a:08:06:10:2f:13:b8:29:c5:15:c5:e6:16:10:34:2c:
+         fc:6b:6f:69:19:ff:9f:15:45:4f:33:80:a6:d7:3d:8d:5f:b3:
+         de:fe:4f:5e:47:c3:ef:25:22:5b:9f:0b:c3:67:1c:01:f8:86:
+         f2:53:14:38:2e:4f:c4:11:2c:9f:c1:8a:49:4f:18:a7:76:99:
+         ac:5d:f6:67:1d:b5:0d:62:0f:79:dd:50:52:b0:f6:c9:50:82:
+         84:52:65:ab:c8:d4:18:3d:4c:41:65:4b:6e:29:bf:77:ef:84:
+         af:9a:78:e6:a0:e9:aa:df:00:e2:8a:3d:9f:02:22:21:01:62:
+         3d:87:13:37:46:b4:a9:f2:60:d7:8a:1a:fa:b7:be:64:df:41:
+         49:96:95:d8:ce:1f:5e:69:77:4c:c1:6f:59:22:45:e8:b6:7b:
+         29:eb:a3:63:b4:11:d8:a3:d1:66:46:d6:f7:fd:47:d3:74:12:
+         8d:e1:21:36:f8:b4:e4:ec:75:17:dc:f5:00:65:e9:dc:80:8b:
+         97:51:24:65:e8:0d:1e:05:96:02:cd:c5:fe:e7:0e:43:56:a6:
+         a3:c6:fe:ea:84:2a:0b:98:84:eb:c4:7d:0e:cf:95:66:7d:06:
+         23:a5:16:0d:87:4f:09:90:7e:22:bb:93:02:00:02:bf:91:b7:
+         5f:84:6f:70
 Certificate:
 ...
+
+# Re-use the stored OCSP request and response,
+# then it's unnecessary to connect the OCSP responder.
+openssl ocsp -sha256 -issuer ca.cer -cert revoked.cer -text -reqin req.out -respin resp.out -no_nonce
+OCSP Request Data:
+    Version: 1 (0x0)
+    Requestor List:
+        Certificate ID:
+          Hash Algorithm: sha256
+          Issuer Name Hash: 6D55A0A38E5290F86E181E6A9C8E91F3AA5EE0E0CA89D5B77FFF149591933271
+          Issuer Key Hash: B8E5F40879373A7FCC8E0598BB7543DD15F723259E4CCF9DD410BB42997A70BC
+          Serial Number: 06E1A7326485827C7D43F311CA03D1F968773FCD
+OCSP Response Data:
+    OCSP Response Status: successful (0x0)
+    Response Type: Basic OCSP Response
+    Version: 1 (0x0)
+    Responder Id: CN = ca
+    Produced At: Jul 18 14:09:51 2020 GMT
+    Responses:
+    Certificate ID:
+      Hash Algorithm: sha256
+      Issuer Name Hash: 6D55A0A38E5290F86E181E6A9C8E91F3AA5EE0E0CA89D5B77FFF149591933271
+      Issuer Key Hash: B8E5F40879373A7FCC8E0598BB7543DD15F723259E4CCF9DD410BB42997A70BC
+      Serial Number: 06E1A7326485827C7D43F311CA03D1F968773FCD
+    Cert Status: revoked
+    Revocation Time: Jul 14 03:42:59 2020 GMT
+    Revocation Reason: superseded (0x4)
+    This Update: Jul 18 14:09:51 2020 GMT
+
+    Response Extensions:
+        OCSP Nonce: 
+            0410CB134DF748A2E573211D7B3B9BC0CD17
+    Signature Algorithm: sha256WithRSAEncryption
+         95:8f:2a:08:06:10:2f:13:b8:29:c5:15:c5:e6:16:10:34:2c:
+         fc:6b:6f:69:19:ff:9f:15:45:4f:33:80:a6:d7:3d:8d:5f:b3:
+         de:fe:4f:5e:47:c3:ef:25:22:5b:9f:0b:c3:67:1c:01:f8:86:
+         f2:53:14:38:2e:4f:c4:11:2c:9f:c1:8a:49:4f:18:a7:76:99:
+         ac:5d:f6:67:1d:b5:0d:62:0f:79:dd:50:52:b0:f6:c9:50:82:
+         84:52:65:ab:c8:d4:18:3d:4c:41:65:4b:6e:29:bf:77:ef:84:
+         af:9a:78:e6:a0:e9:aa:df:00:e2:8a:3d:9f:02:22:21:01:62:
+         3d:87:13:37:46:b4:a9:f2:60:d7:8a:1a:fa:b7:be:64:df:41:
+         49:96:95:d8:ce:1f:5e:69:77:4c:c1:6f:59:22:45:e8:b6:7b:
+         29:eb:a3:63:b4:11:d8:a3:d1:66:46:d6:f7:fd:47:d3:74:12:
+         8d:e1:21:36:f8:b4:e4:ec:75:17:dc:f5:00:65:e9:dc:80:8b:
+         97:51:24:65:e8:0d:1e:05:96:02:cd:c5:fe:e7:0e:43:56:a6:
+         a3:c6:fe:ea:84:2a:0b:98:84:eb:c4:7d:0e:cf:95:66:7d:06:
+         23:a5:16:0d:87:4f:09:90:7e:22:bb:93:02:00:02:bf:91:b7:
+         5f:84:6f:70
+Certificate:
+...
+Response verify OK
+revoked.cer: revoked
+	This Update: Jul 18 14:09:51 2020 GMT
+	Reason: superseded
+	Revocation Time: Jul 14 03:42:59 2020 GMT
 
 # Request revocation status for valid certificate
 # The status is unkown due to the certificate is not in the database (exactly, index file)
