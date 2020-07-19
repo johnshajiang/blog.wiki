@@ -230,7 +230,7 @@ valid.cer: unknown
 	This Update: Jul 14 12:09:42 2020 GMT
 
 # Add valid.cer to index by manual
-echo -e "V\t20300101000000Z\t\t`openssl x509 -noout -serial -in valid.cer | sed 's/.*=//'`\tunknown\t/CN=valid" >> index
+echo -e "V\t300714034259Z\t\t`openssl x509 -noout -serial -in valid.cer | sed 's/.*=//'`\tunknown\t/CN=valid" >> index
 
 # The updated index file
 cat index
