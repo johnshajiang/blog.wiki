@@ -9,17 +9,21 @@ This is deliberate. In further development, these commands could be abstracted a
 
 ### OpenSSL configurations
 ```
-echo "Generate X.509 version 3 extensions for CA"
-echo "basicConstraints=critical,CA:TRUE" > ca.ext
-echo "subjectKeyIdentifier=hash" >> ca.ext
-echo "authorityKeyIdentifier=keyid,issuer" >> ca.ext
-echo "keyUsage=critical,keyCertSign,cRLSign,digitalSignature" >> ca.ext
-echo "extendedKeyUsage=critical,codeSigning,timeStamping,OCSPSigning" >> ca.ext
+# Generate X.509 version 3 extensions for CA
+cat > ca.ext << EOF
+basicConstraints=critical,CA:TRUE
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+keyUsage=critical,keyCertSign,cRLSign,digitalSignature
+extendedKeyUsage=critical,codeSigning,timeStamping,OCSPSigning
+EOF
 
 # Generate X.509 version 3 extension file for EE
-echo "basicConstraints=critical,CA:FALSE" > ee.ext
-echo "subjectKeyIdentifier=hash" > ee.ext
-echo "authorityKeyIdentifier=keyid,issuer" >> ee.ext
+cat > ca.ext << EOF
+basicConstraints=critical,CA:FALSE
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid,issuer
+EOF
 ```
 
 ### RSA certificates
