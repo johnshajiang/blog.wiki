@@ -19,7 +19,7 @@ extendedKeyUsage=critical,codeSigning,timeStamping,OCSPSigning
 EOF
 
 # Generate X.509 version 3 extension file for EE
-cat > ca.ext << EOF
+cat > ee.ext << EOF
 basicConstraints=critical,CA:FALSE
 subjectKeyIdentifier=hash
 authorityKeyIdentifier=keyid,issuer
