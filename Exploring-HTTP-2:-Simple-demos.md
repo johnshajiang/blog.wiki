@@ -6,7 +6,7 @@ HTTP/2 is already supported by a lot of servers and clients, including Apache ht
 This article chooses Jetty 9.4.20 as server and Curl 7.65.3 as client for demos. The followings are their version details.
 
 ```
-$ java -jar start.jar -- version
+$ java -jar start.jar --version
 Jetty Server Classpath:
 -----------------------
 Version Information on 37 entries in the classpath.
