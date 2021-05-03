@@ -18,6 +18,8 @@
 # +--------------+-------------+------------------+---------+
 # |  EC          |  ECDSA      |  SECP256R1       |  SHA1   |
 # +--------------+-------------+------------------+---------+
+# |  EC          |  ECDSA      |  SM3             |  SM2    |
+# +--------------+-------------+------------------+---------+
 # |  EC          |  RSA        |  2048            |  SHA256 |
 # +--------------+-------------+------------------+---------+
 # |  EC          |  RSA        |  1024            |  SHA1   |
@@ -148,6 +150,23 @@ echo "client, SHA1withECDSA, secp256r1"
 openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:P-256 -pkeyopt ec_param_enc:named_curve -out client-ec-secp256r1-sha1.key
 openssl req -new -key client-ec-secp256r1-sha1.key -subj "/CN=client-ec-secp256r1-sha1" -sha1 -out client-ec-secp256r1-sha1.csr
 openssl x509 -extfile ee.ext -req -CAcreateserial -days 3650 -in client-ec-secp256r1-sha1.csr -sha1 -CA ca-ec-secp256r1-sha1.cer -CAkey ca-ec-secp256r1-sha1.key -out client-ec-secp256r1-sha1.cer
+
+####################
+
+echo "CA, SM3withECDSA, SM2"
+openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:SM2 -pkeyopt ec_param_enc:named_curve -out ca-ec-sm2-sm3.key
+openssl req -new -key ca-ec-sm2-sm3.key -subj "/CN=ca-ec-sm2-sm3" -sm3 -out ca-ec-sm2-sm3.csr
+openssl x509 -extfile ca.ext -req -CAcreateserial -days 3650 -in ca-ec-sm2-sm3.csr -sm3 -signkey ca-ec-sm2-sm3.key -out ca-ec-sm2-sm3.cer
+
+echo "server (localhost), SM3withECDSA, SM2"
+openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:SM2 -pkeyopt ec_param_enc:named_curve -out localhost-ec-sm2-sm3.key
+openssl req -new -key localhost-ec-sm2-sm3.key -subj "/CN=localhost" -sm3 -out localhost-ec-sm2-sm3.csr
+openssl x509 -extfile ee.ext -req -CAcreateserial -days 3650 -in localhost-ec-sm2-sm3.csr -sm3 -CA ca-ec-sm2-sm3.cer -CAkey ca-ec-sm2-sm3.key -out localhost-ec-sm2-sm3.cer
+
+echo "client, SM3withECDSA, SM2"
+openssl genpkey -algorithm ec -pkeyopt ec_paramgen_curve:SM2 -pkeyopt ec_param_enc:named_curve -out client-ec-sm2-sm3.key
+openssl req -new -key client-ec-sm2-sm3.key -subj "/CN=client-ec-sm2-sm3" -sm3 -out client-ec-sm2-sm3.csr
+openssl x509 -extfile ee.ext -req -CAcreateserial -days 3650 -in client-ec-sm2-sm3.csr -sm3 -CA ca-ec-sm2-sm3.cer -CAkey ca-ec-sm2-sm3.key -out client-ec-sm2-sm3.cer
 
 ####################
 
