@@ -1,5 +1,3 @@
-# Reclaim native resources with Cleaner
-
 ## Reclaim native resources
 We know one of the biggest advantages in Java programming language is automatic memory management. JVM garbage collectors alleviate the pains on releasing resources when the associated objects are not needed anymore.
 
