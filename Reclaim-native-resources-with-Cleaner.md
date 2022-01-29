@@ -72,11 +72,11 @@ Although the finalization mechanism looks straightforward and working, it brings
 In fact, `Object::finalize` method has been [deprecated] since JDK 9. Furthermore, [JEP 421] delivered in JDK 18 already declared this method will be removed in a future release. The desired way is closing the resources immediately after they are no longer used.
 
 ## Cleaner
-In real world framework or libraries, there may not architectures for closing resources explicitly. For example, the *Service Provider Interface*s defined by [Java Cryptography Architecture(JCA)] don't expose any closing method for reclaiming resources. So, JCA implementations cannot close any resource immediately. For such scenarios, an alternative feasible solution is using *Cleaner*, say the public `java.lang.ref.Cleaner` or the (unrecommended) internal `jdk.internal.ref.Cleaner`. Both of them use *PhantomReference* and *ReferenceQueue* to be notified when the associated instances are phantom reachable.
+In real world framework or libraries, there may not architectures for closing resources explicitly. For example, the *Service Provider Interface*s defined by [Java Cryptography Architecture(JCA)] don't expose any closing method for reclaiming resources. So, *JCA* implementations cannot close any resource immediately. For such scenarios, an alternative feasible solution is using *Cleaner*, say the public `java.lang.ref.Cleaner` or the (unrecommended) internal `jdk.internal.ref.Cleaner`. Both of them use *PhantomReference* and *ReferenceQueue* to be notified when the associated instances are phantom reachable.
 
-Similar to *Finalizer*, *Cleaner* also has some known issues, like low performance. Item #8 in *Effective Java 3rd* mentions those drawbacks. But *Cleaner* is much better, at least more robust, than *Finalizer*. The below codes demonstrate how to release resources via *Cleaner*. But this demonstration doesn't use JDK-builtin *Cleaner*. Instead, it develops a custom *Cleaner*, though *PhantomReference* is leveraged as well.
+Similar to *Finalizer*, *Cleaner* also has some known issues, like low performance. Item #8 in *Effective Java 3rd* mentions those drawbacks. But *Cleaner* is much better, at least more robust, than *Finalizer*. The below codes demonstrate how to release resources via *Cleaner*. But this demonstration doesn't use JDK-builtin *Cleaner*s. Instead, it develops a custom *Cleaner*, though *PhantomReference* is leveraged as well.
 
-This *ResourceHolder* doesn't override method *Object::finalize*.
+The previous *Resource* class is not changed, but this *ResourceHolder* doesn't override method *Object::finalize*.
 ```
 public class ResourceHolder {
 
@@ -161,7 +161,7 @@ public class Cleaner {
     }
 }
 ```
-The following application takes advantage of *Cleaner* to reclaim the resources.
+The following application takes advantage of the above *Cleaner* to reclaim the resources.
 ```
 public class CleanerUsage {
 
