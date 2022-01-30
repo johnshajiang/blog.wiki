@@ -210,7 +210,7 @@ Thread[Thread-0,5,main] cleaned resource-2
 Thread[Thread-0,5,main] cleaned resource-1
 Thread[Thread-0,5,main] cleaned resource-0
 ```
-It shows that a *Cleaner* thread called the `clean` methods and released the resources respectively.
+It shows that a *Cleaner* thread called the `clean` methods and released the resources respectively. Generally, it prefers to only one *Cleaner* for an independent library. Namely, only one thread is used to release all native resources if possible. 
 
 [deprecated]:
 <https://bugs.openjdk.java.net/browse/JDK-8165641>
